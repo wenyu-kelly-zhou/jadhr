@@ -6,8 +6,7 @@ definitions, root). No API key is needed; Wikimedia asks for a descriptive
 User-Agent.
 """
 
-from urllib import response
-
+import re
 import mwparserfromhell
 import pandas as pd
 import requests
@@ -44,7 +43,17 @@ def _extract_arabic_section(wikitext: str, word: str) -> str:
     NoArabicSectionError
         If the page has no ``==Arabic==`` section.
     """
-    raise NotImplementedError
+    match = re.search(
+        r"^==Arabic==\s*$"
+        r"(.*?)"
+        r"(?=^==[^=]|\Z)",
+        wikitext,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+
+    if match:
+        return match.group(1)
+    raise NoArabicSectionError(word)
 
 
 def _parse_root(section: str) -> tuple[str, ...] | None:

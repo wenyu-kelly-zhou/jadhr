@@ -2,8 +2,34 @@ import pytest
 import requests
 import responses
 
-from jadhr import APIError, WordNotFoundError, RateLimitError, WiktionaryClient
-from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT
+from jadhr import APIError, NoArabicSectionError, WordNotFoundError, RateLimitError, WiktionaryClient
+from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT, _extract_arabic_section
+
+
+def test_extract_arabic_section_keeps_only_arabic(wiktionary_kitab):
+    wikitext = wiktionary_kitab["parse"]["wikitext"]
+    section = _extract_arabic_section(wikitext, "كتاب")
+
+    assert "{{ar-rootbox" in section
+    assert "{{arq-root" not in section
+    assert "==Chadian Arabic==" not in section
+    assert "===Etymology 1===" in section
+
+
+def test_extract_arabic_section_raises_missing(wiktionary_no_arabic):
+    wikitext = wiktionary_no_arabic["parse"]["wikitext"]
+
+    with pytest.raises(NoArabicSectionError) as exc_info:
+        _extract_arabic_section(wikitext, "cat")
+
+    assert exc_info.value.word == "cat"
+
+
+def test_extract_arabic_section_when_arabic_is_last():
+    wikitext = "==English==\nfoo\n==Arabic==\ndog\n"
+    section = _extract_arabic_section(wikitext, "x")
+
+    assert section.strip() == "dog"
 
 
 @responses.activate
