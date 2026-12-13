@@ -6,6 +6,8 @@ definitions, root). No API key is needed; Wikimedia asks for a descriptive
 User-Agent.
 """
 
+from urllib import response
+
 import mwparserfromhell
 import pandas as pd
 import requests
@@ -182,7 +184,16 @@ class WiktionaryClient:
         RateLimitError, APIError
             If the request fails.
         """
-        raise NotImplementedError
+        response = self._make_request({
+            "action": "parse",
+            "page": strip_diacritics(word),
+            "prop": "wikitext",
+            })
+        if "error" in response:
+            if response["error"].get("code") == "missingtitle":
+                raise WordNotFoundError(word)
+            raise APIError("Wiktionary", f"API returned error: {response['error'].get('info')}")
+        return response["parse"]["wikitext"]
 
     def lookup(self, word: str, pos: str | None = None) -> list[Entry]:
         """Look up an Arabic word and return its entries.
