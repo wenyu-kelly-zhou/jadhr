@@ -3,7 +3,22 @@ import requests
 import responses
 
 from jadhr import APIError, RateLimitError, Sentence, TatoebaClient
-from jadhr.tatoeba import BASE_URL, DEFAULT_USER_AGENT
+from jadhr.tatoeba import BASE_URL, DEFAULT_USER_AGENT, PAGE_SIZE
+
+
+def _sentence(id: int, english: bool = True) -> dict:
+    """One fake sentence, with or without an English translation."""
+    translations = [{"lang": "eng", "text": f"Sentence {id}"}] if english else []
+    return {"id": id, "text": "نص", "translations": translations}
+
+
+def _page(sentences: list[dict], next_url: str | None = None) -> dict:
+    """One fake page of API results; a next_url means there is another page."""
+    if next_url is None:
+        paging = {"total": len(sentences), "has_next": False}
+    else:
+        paging = {"total": 100, "has_next": True, "next": next_url}
+    return {"data": sentences, "paging": paging}
 
 
 @responses.activate
@@ -122,3 +137,93 @@ def test_parse_sentence_full_page(tatoeba_kitab):
         if result is not None:
             count += 1
     assert count == 4
+
+
+@responses.activate
+def test_search_sentences_stops_at_max_results(tatoeba_kitab):
+    responses.add(responses.GET, BASE_URL, json=tatoeba_kitab)
+    result = TatoebaClient().search_sentences("كتاب", max_results=2)
+
+    assert len(result) == 2
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_search_sentences_stops_when_no_next_page():
+    responses.add(responses.GET, BASE_URL, json=_page([_sentence(1)]))
+    result = TatoebaClient().search_sentences("كتاب")
+
+    assert len(result) == 1
+    assert len(responses.calls) == 1
+
+@responses.activate
+def test_search_sentences_stops_at_max_pages():
+    next_url = BASE_URL + "?after=book"
+    responses.add(responses.GET, BASE_URL, json=_page([_sentence(1001)], next_url=next_url))
+    TatoebaClient().search_sentences("كتاب", max_results=100, max_pages=3)
+
+    assert len(responses.calls) == 3
+
+
+@responses.activate
+def test_search_sentences_follows_next_url():
+    next_url = BASE_URL + "?after=book"
+    responses.add(responses.GET, BASE_URL, json=_page([_sentence(1001)], next_url=next_url))
+    responses.add(responses.GET, BASE_URL, json=_page([_sentence(1002), _sentence(1003)]))
+
+    result = TatoebaClient().search_sentences("كتاب", max_results=5)
+
+    assert [s.id for s in result] == [1001, 1002, 1003]
+    assert len(responses.calls) == 2
+    assert responses.calls[1].request.url == next_url
+
+
+@responses.activate
+def test_search_sentences_skips_sentences_without_translation():
+    responses.add(responses.GET, BASE_URL, json=_page([_sentence(1, english=False), _sentence(2)]))
+
+    result = TatoebaClient().search_sentences("كتاب", max_results=5)
+
+    assert [s.id for s in result] == [2]
+
+
+@responses.activate
+def test_search_sentences_returns_empty_list(tatoeba_empty):
+    responses.add(responses.GET, BASE_URL, json=tatoeba_empty, status=200)
+    result = TatoebaClient().search_sentences("كككككك")
+    assert result == []
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_search_sentences_param_correct(tatoeba_kitab):
+    responses.add(responses.GET, BASE_URL, json=tatoeba_kitab, status=200)
+    TatoebaClient().search_sentences("كتاب")
+
+    assert responses.calls[0].request.params["lang"] == "ara"
+    assert responses.calls[0].request.params["q"] == "كتاب"
+    assert responses.calls[0].request.params["sort"] == "relevance"
+    assert responses.calls[0].request.params["showtrans:lang"] == "eng"
+    assert responses.calls[0].request.params["limit"] == str(PAGE_SIZE)
+
+
+@responses.activate
+def test_search_sentences_df_with_results(tatoeba_kitab):
+    responses.add(responses.GET, BASE_URL, json=tatoeba_kitab, status=200)
+    df = TatoebaClient().search_sentences_df("كتاب", max_pages=1)
+
+    assert len(df) == 4
+    assert list(df.columns) == ["id", "arabic", "english", "url"]
+    assert df.iloc[0]["id"] == 13462733
+    assert df.iloc[0]["arabic"] == "الكتاب علمي."
+    assert df.iloc[0]["english"] == "The book is scientific."
+    assert df.iloc[0]["url"].endswith("13462733")
+
+
+@responses.activate
+def test_search_sentences_df_without_results(tatoeba_empty):
+    responses.add(responses.GET, BASE_URL, json=tatoeba_empty)
+    df = TatoebaClient().search_sentences_df("كككككك")
+
+    assert len(df) == 0
+    assert list(df.columns) == ["id", "arabic", "english", "url"]

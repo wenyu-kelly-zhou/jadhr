@@ -13,6 +13,7 @@ from jadhr.models import Sentence
 BASE_URL = "https://api.tatoeba.org/v1/sentences"
 DEFAULT_USER_AGENT = "jadhr/0.1 (https://github.com/wenyu-kelly-zhou/jadhr)"
 SOURCE_LANG = "ara"
+PAGE_SIZE = 50
 
 
 class TatoebaClient:
@@ -125,30 +126,56 @@ class TatoebaClient:
             max_pages: int = 3,
             translation_lang: str = "eng",
         ) -> list[Sentence]:
-            """Find Arabic sentences that contain ``word`` and have a translation.
+        """Find Arabic sentences that contain ``word`` and have a translation.
 
-            Parameters
-            ----------
-            word : str
-                Arabic word to search for.
-            max_results : int, optional
-                Stop once this many sentences are found.
-            max_pages : int, optional
-                Safety limit on the number of pages requested.
-            translation_lang : str, optional
-                Language code of the translation, e.g. ``"eng"``.
+        Parameters
+        ----------
+        word : str
+            Arabic word to search for.
+        max_results : int, optional
+            Stop once this many sentences are found.
+        max_pages : int, optional
+            Safety limit on the number of pages requested.
+        translation_lang : str, optional
+            Language code of the translation, e.g. ``"eng"``.
 
-            Returns
-            -------
-            list of Sentence
-                Up to ``max_results`` sentences; empty if none were found.
+        Returns
+        -------
+        list of Sentence
+            Up to ``max_results`` sentences; empty if none were found.
 
-            Raises
-            ------
-            RateLimitError, APIError
-                If a request fails.
-            """
-            raise NotImplementedError
+        Raises
+        ------
+        RateLimitError, APIError
+            If a request fails.
+        """
+        sentences: list[Sentence] = []
+        url = BASE_URL
+        params: dict[str, str | int] | None = {
+            "lang": SOURCE_LANG,
+            "q": word,
+            "sort": "relevance",
+            "showtrans:lang": translation_lang,
+            "limit": PAGE_SIZE,
+        }
+
+        for _ in range(max_pages):
+            data = self._make_request(url, params)
+
+            for raw in data.get("data", []):
+                sentence = self._parse_sentence(raw, translation_lang)
+                if sentence is not None:
+                    sentences.append(sentence)
+                    if len(sentences) >= max_results:
+                        return sentences
+
+            paging = data.get("paging", {})
+            if not paging.get("has_next") or not paging.get("next"):
+                break
+            url = paging.get("next")
+            params = None
+
+        return sentences
 
     def search_sentences_df(self, word: str, **kwargs) -> pd.DataFrame:
         """Like :meth:`search_sentences`, but return a DataFrame.
@@ -165,4 +192,6 @@ class TatoebaClient:
         pandas.DataFrame
             One row per sentence, with columns ``id``, ``arabic``, ``english`` and ``url``.
         """
-        raise NotImplementedError
+        sentences = self.search_sentences(word, **kwargs)
+        data = [(s.id, s.arabic, s.english, s.url) for s in sentences]
+        return pd.DataFrame(data, columns=["id", "arabic", "english", "url"])
