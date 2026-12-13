@@ -15,7 +15,7 @@ DEFAULT_USER_AGENT = "jadhr/0.1 (https://github.com/wenyu-kelly-zhou/jadhr)"
 SOURCE_LANG = "ara"
 
 
-class TatoebaClient():
+class TatoebaClient:
     """Search Tatoeba for Arabic example sentences.
 
     Parameters
@@ -38,7 +38,7 @@ class TatoebaClient():
             user_agent: str = DEFAULT_USER_AGENT,
             timeout: float = 10,
             session: requests.Session | None = None,
-        ) -> None:
+    ) -> None:
             self.timeout = timeout
             self.session = session or requests.Session()
             self.session.headers.update({"User-Agent": user_agent})
@@ -61,11 +61,37 @@ class TatoebaClient():
         Raises
         ------
         APIError
-            If the API returns a non-200 status code.
+            the request times out;
+            the network is unreachable;
+            the API answers with another HTTP error;
+            the response is not valid JSON.
         RateLimitError
             If the API returns a 429 status code (rate limit exceeded).
         """
-        raise NotImplementedError
+        try:
+            response = self.session.get(url, params=params, timeout=self.timeout)
+        except requests.exceptions.Timeout as e:
+            raise APIError("Tatoeba", f"request timed out after {self.timeout} seconds") from e
+        except requests.exceptions.ConnectionError as e:
+            raise APIError("Tatoeba", "could not connect; check your network") from e
+        except requests.exceptions.RequestException as e:
+            raise APIError("Tatoeba", "request failed") from e
+
+        if response.status_code == 429:
+            raise RateLimitError("Tatoeba", "too many requests; wait and try again", status_code=429)
+        try:
+            response.raise_for_status()
+        except requests.exceptions.HTTPError as e:
+            raise APIError(
+                "Tatoeba",
+                f"server returned HTTP {response.status_code}",
+                status_code=response.status_code,
+            ) from e
+
+        try:
+            return response.json()
+        except ValueError as e:
+            raise APIError("Tatoeba", "response is not valid JSON") from e
 
     def _parse_sentence(self, raw: dict, translation_lang: str = "eng") -> Sentence | None:
         """Parse a raw sentence from the Tatoeba API into a Sentence object.
@@ -88,7 +114,7 @@ class TatoebaClient():
                 return Sentence(
                     id=raw["id"],
                     arabic=raw["text"],
-                    english=translation["text"]
+                    english=translation["text"],
                 )
         return None
 
