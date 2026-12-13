@@ -21,28 +21,28 @@ def tatoeba_empty():
 
 
 @pytest.fixture
-def wiki_kitab():
+def wiktionary_kitab():
     """Real Wiktionary response for كتاب."""
     with open(FIXTURES / "wiktionary_kitab.json", encoding="utf-8") as f:
         return json.load(f)
 
 
 @pytest.fixture
-def wiki_ktb():
+def wiktionary_ktb():
     """Real Wiktionary response for كتب."""
     with open(FIXTURES / "wiktionary_ktb.json", encoding="utf-8") as f:
         return json.load(f)
 
 
 @pytest.fixture
-def wiki_missing():
+def wiktionary_missing():
     """Real Wiktionary response for missing term."""
     with open(FIXTURES / "wiktionary_missing.json", encoding="utf-8") as f:
         return json.load(f)
 
 
 @pytest.fixture
-def wiki_no_arabic():
+def wiktionary_no_arabic():
     """Real Wiktionary response for word without Arabic."""
     with open(FIXTURES / "wiktionary_no_arabic.json", encoding="utf-8") as f:
         return json.load(f)
