@@ -43,7 +43,7 @@ def test_api_error_with_status_code_as_none():
     assert err.message in str(err)
     assert err.status_code is None
     assert isinstance(err, JadhrError)
-    
+
 
 def test_rate_limit_error_is_subclass_of_api_error():
     with pytest.raises(APIError) as exc_info:
