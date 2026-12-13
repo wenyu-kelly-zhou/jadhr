@@ -137,3 +137,4 @@ dmypy.json
 
 # MacOS
 .DS_Store
+scratch/

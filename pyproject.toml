@@ -7,12 +7,18 @@ authors = [{ name = "Wenyu Zhou", email = "wz2798@columbia.edu" }]
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "mwparserfromhell>=0.7.3",
+    "pandas>=3.1.2",
+    "requests>=2.34.2",
+]
 
 [dependency-groups]
 dev = [
+    "ipykernel>=7.4.0",
     "pytest>=9.0",
     "pytest-cov>=7.1",
+    "responses>=0.26.3",
 ]
 docs = [
     "myst-nb>=1.4",
