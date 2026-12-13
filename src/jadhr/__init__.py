@@ -13,3 +13,5 @@ from jadhr.exceptions import (
 from jadhr.models import Entry, Sentence, Card
 
 from jadhr.normalize import strip_diacritics
+
+from jadhr.tatoeba import TatoebaClient

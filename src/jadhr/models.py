@@ -55,7 +55,7 @@ class Sentence:
     @property
     def url(self) -> str:
         """Link to this sentence on Tatoeba."""
-        raise NotImplementedError
+        return f"https://tatoeba.org/en/sentences/show/{self.id}"
 
 
 @dataclass
