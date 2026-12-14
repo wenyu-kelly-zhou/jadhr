@@ -1,9 +1,10 @@
 """Client for Wiktionary (MediaWiki Action API): Arabic dictionary entries.
 
-Fetches a page's wikitext, keeps only its ``==Arabic==`` section, and parses
-it into :class:`~jadhr.models.Entry` objects (vocalized form, part of speech,
-definitions, root). No API key is needed; Wikimedia asks for a descriptive
-User-Agent.
+1. fetches a page's wikitext
+2. keeps only its ``==Arabic==`` section
+3. parses it into :class:`~jadhr.models.Entry` objects (vocalized form, part of speech,
+definitions, root)
+4. Wikimedia only asks for a descriptive User-Agent
 """
 
 import re
@@ -25,9 +26,6 @@ POS_HEADINGS = {
 HEADING_RE = re.compile(r"^(=+)\s*(.+?)\s*=+\s*$")
 AR_PR_RE = re.compile(r"\{\{ar-pr\|([^|}\n]+)")
 
-# ---------------------------------------------------------------------------
-# Parsing helpers: pure functions on wikitext, no network
-# ---------------------------------------------------------------------------
 
 def _extract_arabic_section(wikitext: str, word: str) -> str:
     """Return the text of the ``==Arabic==`` section of a page.
@@ -94,7 +92,7 @@ def _parse_entries(section: str, query: str) -> list[Entry]:
     section : str
         Text of the ``==Arabic==`` section.
     query : str
-        The word as the user typed it, stored in each Entry.
+        The word as the user type it, stored in each Entry.
 
     Returns
     -------
@@ -146,10 +144,6 @@ def _parse_entries(section: str, query: str) -> list[Entry]:
     ]
 
 
-# ---------------------------------------------------------------------------
-# Client
-# ---------------------------------------------------------------------------
-
 class WiktionaryClient:
     """Look up Arabic words on English Wiktionary.
 
@@ -194,11 +188,11 @@ class WiktionaryClient:
 
         Raises
         ------
-        RateLimitError
-            If the API answers with HTTP 429.
         APIError
             If the request times out, the network is unreachable, the API
             answers with another HTTP error, or the response is not valid JSON.
+        RateLimitError
+            If the API returns a 429 status code (rate limit exceeded).
         """
         full_params = {**params, "format": "json", "formatversion": "2"}
         try:
@@ -234,7 +228,7 @@ class WiktionaryClient:
         Parameters
         ----------
         word : str
-            Arabic word, with or without diacritics.
+            Arabic word.
 
         Returns
         -------
@@ -265,7 +259,7 @@ class WiktionaryClient:
         Parameters
         ----------
         word : str
-            Arabic word, with or without diacritics.
+            Arabic word.
         pos : str or None, optional
             Keep only entries with this part of speech, e.g. ``"noun"``.
 
@@ -297,7 +291,7 @@ class WiktionaryClient:
         Parameters
         ----------
         word : str
-            Arabic word, with or without diacritics.
+            Arabic word.
         pos : str or None, optional
             Keep only entries with this part of speech.
 

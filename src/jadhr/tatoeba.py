@@ -27,7 +27,6 @@ class TatoebaClient:
         Seconds to wait for a response before giving up.
     session : requests.Session or None, optional
         Session used for all requests. A new one is created if ``None``.
-        Pass your own session to reuse connections or to mock requests in tests.
 
     Examples
     --------

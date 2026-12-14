@@ -1,6 +1,6 @@
 """Custom exceptions raised by jadhr.
 
-All exceptions inherit from :class:`JadhrError`, so a user can catch
+All exceptions come from :class:`JadhrError`, so a user can catch
 every jadhr-specific error with a single ``except JadhrError``.
 """
 
@@ -14,7 +14,7 @@ class WordNotFoundError(JadhrError):
     Parameters
     ----------
     word : str
-        The word that was looked up.
+        The word that is looked up.
     """
 
     def __init__(self, word: str) -> None:
@@ -23,12 +23,12 @@ class WordNotFoundError(JadhrError):
 
 
 class NoArabicSectionError(JadhrError):
-    """Raised when a Wiktionary page exists but has no Arabic section.
+    """Raised when a Wiktionary page exists but does not have Arabic section.
 
     Parameters
     ----------
     word : str
-        The word that was looked up.
+        The word that is looked up.
     """
 
     def __init__(self, word: str) -> None:

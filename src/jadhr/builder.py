@@ -22,7 +22,7 @@ class CardBuilder:
     Attributes
     ----------
     skipped : dict of str to str
-        Words from the last :meth:`build` that were skipped, with the reason.
+        Words from the last :meth:`build` that are skipped.
 
     Examples
     --------
@@ -47,7 +47,7 @@ class CardBuilder:
         Parameters
         ----------
         words : list of str
-            Arabic words, with or without diacritics.
+            Arabic words.
         pos : str or None, optional
             Keep only entries with this part of speech, e.g. ``"noun"``.
 
@@ -97,7 +97,7 @@ class CardBuilder:
         Parameters
         ----------
         words : list of str
-            Arabic words, with or without diacritics.
+            Arabic words.
         pos : str or None, optional
             Keep only entries with this part of speech.
 

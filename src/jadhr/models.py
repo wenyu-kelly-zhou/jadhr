@@ -1,8 +1,8 @@
 """Data models shared by every jadhr module.
 
-Clients produce :class:`Entry` and :class:`Sentence` objects,
-:class:`CardBuilder` combines them into :class:`Card` objects, and
-the export functions read only :meth:`Card.to_dict`.
+1. clients produce :class:`Entry` and :class:`Sentence` objects
+2. :class:`CardBuilder` combines them into :class:`Card` objects
+3. the export functions read only :meth:`Card.to_dict`
 """
 
 from dataclasses import dataclass, field
@@ -20,9 +20,9 @@ class Entry:
     Parameters
     ----------
     query : str
-        The word as the user typed it.
+        The word as the user type it.
     vocalized : str
-        The headword with diacritics, as given by Wiktionary.
+        The headword with diacritics.
     bare : str
         ``vocalized`` with diacritics removed.
     pos : str
