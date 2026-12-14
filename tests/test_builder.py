@@ -7,21 +7,24 @@ from jadhr.wiktionary import API_URL
 
 
 @responses.activate
-def test_build_makes_one_card_per_entry(wiktionary_kitab, tatoeba_kitab):
+def test_build_makes_one_card_per_entry(wiktionary_kitab, tatoeba_kitab, tatoeba_empty):
     responses.add(responses.GET, API_URL, json=wiktionary_kitab)
     responses.add(responses.GET, BASE_URL, json=tatoeba_kitab)
+    responses.add(responses.GET, BASE_URL, json=tatoeba_empty)
     cards = CardBuilder().build(["كتاب"])
 
     assert [c.entry.vocalized for c in cards] == ["كِتَاب", "كُتَّاب", "كُتَّاب"]
-    assert all(c.sentence is not None for c in cards)
+    assert [c.sentence is None for c in cards] == [False, False, True]
 
 
 @responses.activate
-def test_build_distribute_different_cards_with_different_sentences(wiktionary_kitab, tatoeba_kitab):
+def test_build_distribute_different_cards_with_different_sentences(wiktionary_kitab, tatoeba_kitab, tatoeba_empty):
     responses.add(responses.GET, API_URL, json=wiktionary_kitab)
     responses.add(responses.GET, BASE_URL, json=tatoeba_kitab)
+    responses.add(responses.GET, BASE_URL, json=tatoeba_empty)
+
     cards = CardBuilder().build(["كتاب"])
-    ids = [c.sentence.id for c in cards]
+    ids = [c.sentence.id for c in cards if c.sentence is not None]
 
     assert len(set(ids)) == len(ids)
 

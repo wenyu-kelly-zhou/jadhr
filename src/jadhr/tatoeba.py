@@ -4,16 +4,52 @@ The API is public and read-only, so no API key is needed.
 See https://api.tatoeba.org/ for the documentation.
 """
 
+import re
+
 import pandas as pd
 import requests
 
 from jadhr.exceptions import APIError, RateLimitError
 from jadhr.models import Sentence
+from jadhr.normalize import strip_diacritics
+
 
 BASE_URL = "https://api.tatoeba.org/v1/sentences"
 DEFAULT_USER_AGENT = "jadhr/0.1 (https://github.com/wenyu-kelly-zhou/jadhr)"
 SOURCE_LANG = "ara"
 PAGE_SIZE = 50
+
+
+def _contains_word(text: str, word: str) -> bool:
+    """Check whether ``word`` appears in ``text`` as a whole word.
+
+    - Ignore diacritics
+    - Allow prefixes: و/ف, then ب/ك/ل, then ال
+    - Allow tanwin and alif at the end
+    - Do not allow attached pronouns (suffixes)
+
+    Parameters
+    ----------
+    text : str
+        Arabic sentence to search.
+    word : str
+        Arabic word to look for.
+
+    Returns
+    -------
+    bool
+        ``True`` if at least one token in ``text`` matches ``word``.
+    """
+    clean_text = strip_diacritics(text)
+    clean_word = strip_diacritics(word)
+    tokens = re.findall(r"[\u0621-\u064A]+", clean_text)
+    pattern = re.compile(rf"[وف]?[بكل]?(?:ال|ل)?{re.escape(clean_word)}ا?")
+
+    for token in tokens:
+        if pattern.fullmatch(token):
+            return True
+
+    return False
 
 
 class TatoebaClient:
@@ -161,7 +197,7 @@ class TatoebaClient:
 
             for raw in data.get("data", []):
                 sentence = self._parse_sentence(raw, translation_lang)
-                if sentence is not None:
+                if sentence is not None and _contains_word(sentence.arabic, word):
                     sentences.append(sentence)
                     if len(sentences) >= max_results:
                         return sentences

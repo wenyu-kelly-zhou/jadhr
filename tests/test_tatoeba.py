@@ -3,13 +3,13 @@ import requests
 import responses
 
 from jadhr import APIError, RateLimitError, Sentence, TatoebaClient
-from jadhr.tatoeba import BASE_URL, DEFAULT_USER_AGENT, PAGE_SIZE
+from jadhr.tatoeba import BASE_URL, DEFAULT_USER_AGENT, PAGE_SIZE, _contains_word
 
 
 def _sentence(id: int, english: bool = True) -> dict:
     """One fake sentence, with or without an English translation."""
     translations = [{"lang": "eng", "text": f"Sentence {id}"}] if english else []
-    return {"id": id, "text": "نص", "translations": translations}
+    return {"id": id, "text": "هذا كتاب.", "translations": translations}
 
 
 def _page(sentences: list[dict], next_url: str | None = None) -> dict:
@@ -19,6 +19,26 @@ def _page(sentences: list[dict], next_url: str | None = None) -> dict:
     else:
         paging = {"total": 100, "has_next": True, "next": next_url}
     return {"data": sentences, "paging": paging}
+
+
+def test_contains_word():
+    assert _contains_word("الكتاب علمي.", "كتاب") == True
+    assert _contains_word("كتبوا كتابا.", "كتاب") == True
+    assert _contains_word("وبالكتاب", "كتاب") == True
+    assert _contains_word("للكتاب", "كتاب") == True
+    assert _contains_word("الكِتَابُ", "كتاب") == True
+    assert _contains_word("أعادوا كتابته.", "كتاب") == False
+    assert _contains_word("بيتي", "بيت") == False
+
+
+@responses.activate
+def test_search_sentences_keeps_whole_words_only(tatoeba_kitab):
+    responses.add(responses.GET, BASE_URL, json=tatoeba_kitab, status=200)
+    result = TatoebaClient().search_sentences("كتاب", max_results=5, max_pages=1)
+
+    assert len(result) == 2
+    assert result[0].arabic == "الكتاب علمي."
+    assert result[1].arabic == "كتبوا كتابا."
 
 
 @responses.activate
@@ -212,7 +232,7 @@ def test_search_sentences_df_with_results(tatoeba_kitab):
     responses.add(responses.GET, BASE_URL, json=tatoeba_kitab, status=200)
     df = TatoebaClient().search_sentences_df("كتاب", max_pages=1)
 
-    assert len(df) == 4
+    assert len(df) == 2
     assert list(df.columns) == ["id", "arabic", "english", "url"]
     assert df.iloc[0]["id"] == 13462733
     assert df.iloc[0]["arabic"] == "الكتاب علمي."
