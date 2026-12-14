@@ -27,7 +27,7 @@ The name comes from the Arabic word جذر, "root".
 jadhr is published on TestPyPI.
 
 ```bash
-# TODO: 发布到 TestPyPI 之后，填入真实的安装命令
+# TODO: after TestPyPI
 ```
 
 ## API keys
