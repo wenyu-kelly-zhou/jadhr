@@ -86,7 +86,6 @@ sentences = TatoebaClient().search_sentences("كتاب", max_results=3)
 ## Known limitations
 
 - Sentences are not matched to a specific meaning.
-- Nouns may show the verb's vowels (كَتْب as كَتَبَ).
 - Pages with an unusual layout may be parsed incompletely.
 - Example sentences must contain the word itself; forms with attached pronouns (e.g. كتابها "her book") are skipped.
 
@@ -94,9 +93,7 @@ sentences = TatoebaClient().search_sentences("كتاب", max_results=3)
 ## Planned
 
 - List other words from the same root (`words_from_root`).
-- Export `.apkg` decks that use Anki's built-in TTS.
 - Optional cloud TTS / real recordings.
-- Turn template-only definitions into readable text (e.g. "plural of كِتَاب").
 
 ## Documentation
 
