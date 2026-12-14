@@ -315,28 +315,3 @@ class WiktionaryClient:
         ]
         return pd.DataFrame(data, columns=["query", "vocalized", "bare",
                                            "pos", "definitions", "root"])
-
-    def words_from_root(self, root: tuple[str, ...], limit: int = 50) -> list[str]:
-        """List Arabic words built on the same root.
-
-        Reads the Wiktionary category for the root and follows
-        ``cmcontinue`` to page through all members.
-
-        Parameters
-        ----------
-        root : tuple of str
-            Root letters, e.g. ``("ك", "ت", "ب")``.
-        limit : int, optional
-            Stop after this many words.
-
-        Returns
-        -------
-        list of str
-            Page titles in the root's category.
-
-        Raises
-        ------
-        RateLimitError, APIError
-            If a request fails.
-        """
-        raise NotImplementedError
