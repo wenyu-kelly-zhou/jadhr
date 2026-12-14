@@ -70,7 +70,14 @@ def _parse_root(section: str) -> tuple[str, ...] | None:
         Root letters from ``{{ar-rootbox|...}}``, e.g. ``("ك", "ت", "ب")``,
         or ``None`` if the section has no root.
     """
-    raise NotImplementedError
+    code = mwparserfromhell.parse(section)
+    templates = code.filter_templates()
+    for template in templates:
+        if template.name.matches("ar-rootbox"):
+            if template.has(1):
+                root_str = str(template.get(1).value).strip()
+                return tuple(root_str.split())
+    return None
 
 
 def _parse_entries(section: str, query: str) -> list[Entry]:

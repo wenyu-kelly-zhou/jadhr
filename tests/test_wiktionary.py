@@ -3,7 +3,7 @@ import requests
 import responses
 
 from jadhr import APIError, NoArabicSectionError, WordNotFoundError, RateLimitError, WiktionaryClient
-from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT, _extract_arabic_section
+from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT, _extract_arabic_section, _parse_root
 
 
 def test_extract_arabic_section_keeps_only_arabic(wiktionary_kitab):
@@ -30,6 +30,28 @@ def test_extract_arabic_section_when_arabic_is_last():
     section = _extract_arabic_section(wikitext, "x")
 
     assert section.strip() == "dog"
+
+
+def test_parse_root_before_etymology(wiktionary_kitab):
+    section = _extract_arabic_section(wiktionary_kitab["parse"]["wikitext"], "كتاب")
+    assert _parse_root(section) == ("ك", "ت", "ب")
+
+
+def test_parse_root_within_etymology(wiktionary_ktb):
+    section = _extract_arabic_section(wiktionary_ktb["parse"]["wikitext"], "كتب")
+    assert _parse_root(section) == ("ك", "ت", "ب")
+
+
+def test_parse_root_with_four_letters():
+    assert _parse_root("{{ar-rootbox|ت ر ج م}}") == ("ت", "ر", "ج", "م")
+
+
+def test_parse_root_without_root():
+    assert _parse_root("===Noun===\n# dog") is None
+
+
+def test_parse_root_without_parameter():
+    assert _parse_root("{{ar-rootbox}}") is None
 
 
 @responses.activate
