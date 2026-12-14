@@ -4,9 +4,9 @@
 
 ## v0.1.2 (14/12/2026)
 
-- Nouns show their own vowels and read from the headword.
+- Nouns show their own vowels, read from the headword.
 - Roots are read per etymology; words with no pronunciation line are no longer skipped.
-- Vocalized forms and definitions is cleaner.
+- Vocalized forms and definitions are cleaner.
 - Entries without definitions are dropped.
 
 ## v0.1.1 (14/12/2026)
