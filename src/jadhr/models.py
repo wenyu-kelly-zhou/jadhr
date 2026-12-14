@@ -1,7 +1,7 @@
 """Data models shared by every jadhr module.
 
 Clients produce :class:`Entry` and :class:`Sentence` objects,
-:class:`CardBuilder` combines them into :class:`Card` objects, and 
+:class:`CardBuilder` combines them into :class:`Card` objects, and
 the export functions read only :meth:`Card.to_dict`.
 """
 
@@ -84,6 +84,29 @@ class Card:
         Returns
         -------
         dict of str to str
-            TODO
+            Keys ``query``, ``vocalized``, ``pos``, ``definitions``, ``root``,
+            ``sentence_ar``, ``sentence_en``, ``sentence_url`` and ``tags``.
+            Missing values (no root, no example sentence) are empty strings.
         """
-        raise NotImplementedError
+        entry = self.entry
+        root = " ".join(entry.root) if entry.root else ""
+        tag = f"root::{'-'.join(entry.root)}" if entry.root else ""
+
+        if self.sentence is None:
+            sentence_ar = sentence_en = sentence_url = ""
+        else:
+            sentence_ar = self.sentence.arabic
+            sentence_en = self.sentence.english
+            sentence_url = self.sentence.url
+
+        return {
+            "query": entry.query,
+            "vocalized": entry.vocalized,
+            "pos": entry.pos,
+            "definitions": "; ".join(entry.definitions),
+            "root": root,
+            "sentence_ar": sentence_ar,
+            "sentence_en": sentence_en,
+            "sentence_url": sentence_url,
+            "tags": tag,
+        }
