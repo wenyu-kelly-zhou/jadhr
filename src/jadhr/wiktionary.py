@@ -23,7 +23,10 @@ POS_HEADINGS = {
     "Conjunction", "Particle", "Interjection", "Numeral", "Proper noun",
 }
 HEADING_RE = re.compile(r"^(=+)\s*(.+?)\s*=+\s*$")
-AR_PR_RE = re.compile(r"\{\{ar-pr\|([^|}\n]+)")
+AR_PR_RE = re.compile(r"^\*?\s*\{\{ar-pr\|([^|}\n]+)")
+MODIFIER_RE = re.compile(r"<[^>]*>")
+ARABIC_FORM_RE = re.compile(r"[\u0600-\u06FF]+(?: [\u0600-\u06FF]+)*")
+EMPTY_PARENS_RE = re.compile(r"\(\s*\+?\s*\)")
 
 
 def _extract_arabic_section(wikitext: str, word: str) -> str:
@@ -111,6 +114,75 @@ def _template_definition(line: str) -> str | None:
     return None
 
 
+def _clean_form(value: str) -> str:
+    """Keep the first spelling of a template value and drop its modifiers.
+
+    Parameters
+    ----------
+    value : str
+        A value from ``{{ar-pr}}`` or a headword template, e.g.
+        ``"جَمِيل,gamīl<a:Egypt>"``.
+
+    Returns
+    -------
+    str
+        The first comma-separated spelling without ``<...>`` modifiers,
+        e.g. ``"جَمِيل"``.
+    """
+    first = value.split(",")[0]
+    return MODIFIER_RE.sub("", first).strip()
+
+
+def _parse_headword(line: str) -> str | None:
+    """Read the vocalized form from a headword template.
+
+    Parameters
+    ----------
+    line : str
+        The line under a part-of-speech heading, e.g. ``{{ar-noun|كَتْب|m}}``.
+
+    Returns
+    -------
+    str or None
+        The first positional argument that is written only in Arabic
+        letters, or ``None`` if there is none (``{{ar-verb}}`` gives
+        conjugation codes, not a spelling).
+    """
+    if not line.startswith("{{ar-"):
+        return None
+    templates = mwparserfromhell.parse(line).filter_templates()
+    if not templates:
+        return None
+    for param in templates[0].params:
+        if param.showkey:
+            continue
+        form = _clean_form(str(param.value))
+        if ARABIC_FORM_RE.fullmatch(form):
+            return form
+    return None
+
+
+def _clean_definition(text: str) -> str:
+    """Remove punctuation left behind after templates are stripped.
+
+    Parameters
+    ----------
+    text : str
+        A definition after ``strip_code()``, e.g. ``"some (+)"``.
+
+    Returns
+    -------
+    str
+        The cleaned definition, e.g. ``"some"``, or ``""`` if no letters
+        are left.
+    """
+    text = EMPTY_PARENS_RE.sub("", text)
+    text = re.sub(r"\s{2,}", " ", text).strip(" :;,")
+    if re.search(r"[^\W\d_]", text):
+        return text
+    return ""
+
+
 def _parse_entries(section: str, query: str) -> list[Entry]:
     """Split an Arabic section into one Entry per etymology and part of speech.
 
@@ -126,9 +198,9 @@ def _parse_entries(section: str, query: str) -> list[Entry]:
     list of Entry
         One Entry for each part-of-speech heading (Noun, Verb, ...).
     """
-    root = _parse_root(section)
     entries: list[dict] = []
     vocalized: str | None = None
+    root: tuple[str, ...] | None = None
     current: dict | None = None
 
     for line in section.splitlines():
@@ -144,18 +216,31 @@ def _parse_entries(section: str, query: str) -> list[Entry]:
                 current = {
                     "pos": title.lower(),
                     "vocalized": vocalized,
+                    "root": root,
                     "definitions": [],
                     "template_definitions": [],
+                    "headword_checked": False,
                 }
+            continue
+
+        if line.startswith("{{ar-rootbox"):
+            root = _parse_root(line)
             continue
 
         pr = AR_PR_RE.match(line)
         if pr:
-            vocalized = pr.group(1).strip()
+            vocalized = _clean_form(pr.group(1))
+            continue
+
+        if current is not None and not current["headword_checked"] and line.startswith("{{ar-"):
+            current["headword_checked"] = True
+            headword = _parse_headword(line)
+            if headword:
+                current["vocalized"] = headword
             continue
 
         if current is not None and line.startswith("# "):
-            text = mwparserfromhell.parse(line[2:]).strip_code().strip()
+            text = _clean_definition(mwparserfromhell.parse(line[2:]).strip_code().strip())
             if text:
                 current["definitions"].append(text)
             else:
@@ -173,10 +258,10 @@ def _parse_entries(section: str, query: str) -> list[Entry]:
             bare=strip_diacritics(c["vocalized"]),
             pos=c["pos"],
             definitions=c["definitions"] or c["template_definitions"],
-            root=root,
+            root=c["root"],
         )
         for c in entries
-        if c["vocalized"]
+        if c["vocalized"] and (c["definitions"] or c["template_definitions"])
     ]
 
 

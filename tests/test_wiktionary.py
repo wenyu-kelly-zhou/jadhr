@@ -3,8 +3,7 @@ import requests
 import responses
 
 from jadhr import Entry, APIError, NoArabicSectionError, WordNotFoundError, RateLimitError, WiktionaryClient
-from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT, _extract_arabic_section, _parse_root, _template_definition, _parse_entries
-
+from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT, _extract_arabic_section, _parse_root, _template_definition, _parse_entries, _clean_form, _parse_headword, _clean_definition
 
 def test_extract_arabic_section_keeps_only_arabic(wiktionary_kitab):
     wikitext = wiktionary_kitab["parse"]["wikitext"]
@@ -95,11 +94,67 @@ def test_parse_entries_multiple_pos(wiktionary_ktb):
     assert entries[0].pos == "verb"
     assert entries[0].vocalized == "كَتَبَ"
     assert "to write" in entries[0].definitions[0]
+    assert entries[1].vocalized == "كَتْب"
+    assert entries[1].bare == "كتب"
+    assert entries[2].vocalized == "كَتَّبَ"
 
 
 def test_parse_entries_without_pos():
     entries = _parse_entries("{{ar-pr|كِتَاب}}\n# book", "كتب")
     assert entries == []
+
+
+def test_clean_form():
+    assert _clean_form("جَمِيل,gamīl<a:Egypt>") == "جَمِيل"
+    assert _clean_form("مَعْنًى,مَعْنَى<q:informal>") == "مَعْنًى"
+    assert _clean_form("كِتَاب") == "كِتَاب"
+
+
+def test_parse_headword():
+    assert _parse_headword("{{ar-noun|كَتْب|m}}") == "كَتْب"
+    assert _parse_headword("{{ar-head|nounf|كُتُب|m-p}}") == "كُتُب"
+    assert _parse_headword("{{ar-head|prep|فِي}}") == "فِي"
+    assert _parse_headword("{{ar-noun|تِلِفِزْيُون,تَلَفِزْيُون|m|pl=+f}}") == "تِلِفِزْيُون"
+    assert _parse_headword("{{ar-verb|I/a~u.pass.vn:كِتَابَة,كَتْب,كِتَاب}}") is None
+    assert _parse_headword("# book") is None
+
+
+def test_clean_definition():
+    assert _clean_definition("some  (+)") == "some"
+    assert _clean_definition("to love ()") == "to love"
+    assert _clean_definition(": of, some of") == "of, some of"
+    assert _clean_definition(":") == ""
+
+
+def test_parse_entries_root_and_pronunciation_per_etymology():
+    section = (
+        "===Etymology 1===\n{{ar-rootbox|ق و ل}}\n====Pronunciation====\n"
+        "* {{ar-pr|قَالَ}}\n====Verb====\n{{ar-verb|I/a~u}}\n# to say\n"
+        "===Etymology 2===\n{{ar-rootbox|ق ي ل}}\n====Pronunciation====\n"
+        "{{ar-pr|قَالَ}}\n====Verb====\n{{ar-verb|I/a~i}}\n# to nap\n"
+    )
+    entries = _parse_entries(section, "قال")
+    assert [e.definitions for e in entries] == [["to say"], ["to nap"]]
+    assert entries[0].root == ("ق", "و", "ل")
+    assert entries[1].root == ("ق", "ي", "ل")
+
+
+def test_parse_entries_vocalized_from_headword_only():
+    section = "===Etymology===\n===Noun===\n{{ar-noun|تِلِفِزْيُون,تَلَفِزْيُون|m|pl=+f}}\n# television, TV\n"
+    entries = _parse_entries(section, "تلفزيون")
+    assert entries[0].vocalized == "تِلِفِزْيُون"
+    assert entries[0].root is None
+
+
+def test_parse_entries_cleans_definitions():
+    section = "{{ar-pr|أَكَلَ}}\n====Verb====\n# to eat\n# :\n# some {{m|ar|x}} (+)\n"
+    entries = _parse_entries(section, "أكل")
+    assert entries[0].definitions == ["to eat", "some"]
+
+
+def test_parse_entries_drops_entries_without_definitions():
+    section = "{{ar-pr|جَمِيل}}\n====Proper noun====\n# {{given name|ar|male}}\n"
+    assert _parse_entries(section, "جميل") == []
 
 
 @responses.activate
