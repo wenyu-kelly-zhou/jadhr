@@ -2,6 +2,13 @@
 
 <!--next-version-placeholder-->
 
+## v0.1.2 (14/12/2026)
+
+- Nouns show their own vowels and read from the headword.
+- Roots are read per etymology; words with no pronunciation line are no longer skipped.
+- Vocalized forms and definitions is cleaner.
+- Entries without definitions are dropped.
+
 ## v0.1.1 (14/12/2026)
 
 - Definitions written only as templates (e.g. "plural of كِتَاب") are no longer empty.
