@@ -252,7 +252,7 @@ class WiktionaryClient:
             "action": "parse",
             "page": strip_diacritics(word),
             "prop": "wikitext",
-            })
+        })
         if "error" in response:
             if response["error"].get("code") == "missingtitle":
                 raise WordNotFoundError(word)
@@ -291,7 +291,6 @@ class WiktionaryClient:
         entries = [e for e in raw_entries if e.pos == pos.lower()]
         return entries
 
-
     def lookup_df(self, word: str, pos: str | None = None) -> pd.DataFrame:
         """Like :meth:`lookup`, but return a DataFrame.
 
@@ -305,8 +304,8 @@ class WiktionaryClient:
         Returns
         -------
         pandas.DataFrame
-            One row per entry, with columns ``query``, ``vocalized``, ``bare``,
-            ``pos``, ``definitions`` and ``root``.
+            One row per entry, with columns ``query``, ``vocalized``,
+            ``bare``, ``pos``, ``definitions`` and ``root``.
         """
         entries = self.lookup(word, pos=pos)
         data = [
@@ -316,7 +315,7 @@ class WiktionaryClient:
                 e.bare,
                 e.pos,
                 "; ".join(e.definitions),
-                " ".join(e.root) if e.root else None
+                " ".join(e.root) if e.root else ""
             )
             for e in entries
         ]

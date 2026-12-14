@@ -1,6 +1,6 @@
 """Normalization functions for Arabic text. Used for search and comparison.
 
-Keep different writing of hamza and alef because they are not always interchangeable.
+Different writing of hamza and alef are kept because they can mark different words.
 Remove diacritics because they are not always present in the source text.
 
 """

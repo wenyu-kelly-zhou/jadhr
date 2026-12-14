@@ -1,6 +1,6 @@
 """Custom exceptions raised by jadhr.
 
-All exceptions inherit from :class:`JadhrError`, so a user can catch 
+All exceptions inherit from :class:`JadhrError`, so a user can catch
 every jadhr-specific error with a single ``except JadhrError``.
 """
 

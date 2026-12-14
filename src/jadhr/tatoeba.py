@@ -35,14 +35,14 @@ class TatoebaClient:
     >>> sentences = client.search_sentences("كتاب", max_results=3)
     """
     def __init__(
-            self,
-            user_agent: str = DEFAULT_USER_AGENT,
-            timeout: float = 10,
-            session: requests.Session | None = None,
+        self,
+        user_agent: str = DEFAULT_USER_AGENT,
+        timeout: float = 10,
+        session: requests.Session | None = None,
     ) -> None:
-            self.timeout = timeout
-            self.session = session or requests.Session()
-            self.session.headers.update({"User-Agent": user_agent})
+        self.timeout = timeout
+        self.session = session or requests.Session()
+        self.session.headers.update({"User-Agent": user_agent})
 
     def _make_request(self, url: str, params: dict[str, str | int] | None = None) -> dict:
         """Send a GET request to the Tatoeba API and return the JSON response.
@@ -62,10 +62,8 @@ class TatoebaClient:
         Raises
         ------
         APIError
-            the request times out;
-            the network is unreachable;
-            the API answers with another HTTP error;
-            the response is not valid JSON.
+            If the request times out, the network is unreachable, the API
+            answers with another HTTP error, or the response is not valid JSON.
         RateLimitError
             If the API returns a 429 status code (rate limit exceeded).
         """
