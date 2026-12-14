@@ -3,7 +3,7 @@ import requests
 import responses
 
 from jadhr import APIError, NoArabicSectionError, WordNotFoundError, RateLimitError, WiktionaryClient
-from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT, _extract_arabic_section, _parse_root
+from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT, _extract_arabic_section, _parse_root, _parse_entries
 
 
 def test_extract_arabic_section_keeps_only_arabic(wiktionary_kitab):
@@ -52,6 +52,35 @@ def test_parse_root_without_root():
 
 def test_parse_root_without_parameter():
     assert _parse_root("{{ar-rootbox}}") is None
+
+
+def test_parse_entries_correct(wiktionary_kitab):
+    section = _extract_arabic_section(wiktionary_kitab["parse"]["wikitext"], "كتاب")
+    entries = _parse_entries(section, "كتاب")
+    assert len(entries) == 3
+    assert entries[0].query == "كتاب"
+    assert entries[0].pos == "noun"
+    assert entries[0].vocalized == "كِتَاب"
+    assert entries[0].bare == "كتاب"
+    assert entries[0].root == ("ك", "ت", "ب")
+    assert "book" in entries[0].definitions
+    assert "letter, note, paper, piece of writing, message" in entries[0].definitions
+    assert all("Quran" not in d for d in entries[0].definitions)
+
+
+def test_parse_entries_multiple_pos(wiktionary_ktb):
+    section = _extract_arabic_section(wiktionary_ktb["parse"]["wikitext"], "كتب")
+    entries = _parse_entries(section, "كتب")
+    assert [e.pos for e in entries] == ["verb", "noun", "verb", "noun", "noun"]
+    assert len(entries) == 5
+    assert entries[0].pos == "verb"
+    assert entries[0].vocalized == "كَتَبَ"
+    assert "to write" in entries[0].definitions[0]
+
+
+def test_parse_entries_without_pos():
+    entries = _parse_entries("{{ar-pr|كِتَاب}}\n# book", "كتب")
+    assert entries == []
 
 
 @responses.activate

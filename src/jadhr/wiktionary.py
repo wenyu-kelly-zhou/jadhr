@@ -7,6 +7,7 @@ User-Agent.
 """
 
 import re
+
 import mwparserfromhell
 import pandas as pd
 import requests
@@ -17,7 +18,12 @@ from jadhr.normalize import strip_diacritics
 
 API_URL = "https://en.wiktionary.org/w/api.php"
 DEFAULT_USER_AGENT = "jadhr/0.1 (https://github.com/wenyu-kelly-zhou/jadhr)"
-
+POS_HEADINGS = {
+    "Noun", "Verb", "Adjective", "Adverb", "Pronoun", "Preposition",
+    "Conjunction", "Particle", "Interjection", "Numeral", "Proper noun",
+}
+HEADING_RE = re.compile(r"^(=+)\s*(.+?)\s*=+\s*$")
+AR_PR_RE = re.compile(r"\{\{ar-pr\|([^|}\n]+)")
 
 # ---------------------------------------------------------------------------
 # Parsing helpers: pure functions on wikitext, no network
@@ -95,7 +101,49 @@ def _parse_entries(section: str, query: str) -> list[Entry]:
     list of Entry
         One Entry for each part-of-speech heading (Noun, Verb, ...).
     """
-    raise NotImplementedError
+    root = _parse_root(section)
+    entries: list[dict] = []
+    vocalized: str | None = None
+    current: dict | None = None
+
+    for line in section.splitlines():
+        heading = HEADING_RE.match(line)
+        if heading:
+            title = heading.group(2)
+            if current is not None:
+                entries.append(current)
+                current = None
+            if title.startswith("Etymology"):
+                vocalized = None
+            elif title in POS_HEADINGS:
+                current = {"pos": title.lower(), "vocalized": vocalized, "definitions": []}
+            continue
+
+        pr = AR_PR_RE.match(line)
+        if pr:
+            vocalized = pr.group(1).strip()
+            continue
+
+        if current is not None and line.startswith("# "):
+            text = mwparserfromhell.parse(line[2:]).strip_code().strip()
+            if text:
+                current["definitions"].append(text)
+
+    if current is not None:
+        entries.append(current)
+
+    return [
+        Entry(
+            query=query,
+            vocalized=c["vocalized"],
+            bare=strip_diacritics(c["vocalized"]),
+            pos=c["pos"],
+            definitions=c["definitions"],
+            root=root,
+        )
+        for c in entries
+        if c["vocalized"]
+    ]
 
 
 # ---------------------------------------------------------------------------
