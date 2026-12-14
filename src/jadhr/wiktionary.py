@@ -141,7 +141,12 @@ def _parse_entries(section: str, query: str) -> list[Entry]:
             if title.startswith("Etymology"):
                 vocalized = None
             elif title in POS_HEADINGS:
-                current = {"pos": title.lower(), "vocalized": vocalized, "definitions": []}
+                current = {
+                    "pos": title.lower(),
+                    "vocalized": vocalized,
+                    "definitions": [],
+                    "template_definitions": [],
+                }
             continue
 
         pr = AR_PR_RE.match(line)
@@ -151,10 +156,12 @@ def _parse_entries(section: str, query: str) -> list[Entry]:
 
         if current is not None and line.startswith("# "):
             text = mwparserfromhell.parse(line[2:]).strip_code().strip()
-            if not text:
-                text = _template_definition(line[2:]) or ""
             if text:
                 current["definitions"].append(text)
+            else:
+                template_text = _template_definition(line[2:])
+                if template_text:
+                    current["template_definitions"].append(template_text)
 
     if current is not None:
         entries.append(current)
@@ -165,7 +172,7 @@ def _parse_entries(section: str, query: str) -> list[Entry]:
             vocalized=c["vocalized"],
             bare=strip_diacritics(c["vocalized"]),
             pos=c["pos"],
-            definitions=c["definitions"],
+            definitions=c["definitions"] or c["template_definitions"],
             root=root,
         )
         for c in entries

@@ -79,6 +79,9 @@ def test_parse_entries_correct(wiktionary_kitab):
     assert entries[0].vocalized == "كِتَاب"
     assert entries[0].bare == "كتاب"
     assert entries[0].root == ("ك", "ت", "ب")
+    assert entries[0].definitions[0] == "book"
+    assert not any(d.startswith("verbal noun of") for d in entries[0].definitions)
+    assert entries[1].definitions == ["plural of كَاتِب"]
     assert "book" in entries[0].definitions
     assert "letter, note, paper, piece of writing, message" in entries[0].definitions
     assert all("Quran" not in d for d in entries[0].definitions)
