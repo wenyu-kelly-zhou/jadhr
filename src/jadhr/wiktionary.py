@@ -83,6 +83,34 @@ def _parse_root(section: str) -> tuple[str, ...] | None:
     return None
 
 
+def _template_definition(line: str) -> str | None:
+    """Build a definition from a template-only line
+
+    Parameters
+    ----------
+    line : str
+        A line of wikitext with definition
+
+    Returns
+    -------
+    str or None
+        ``None`` if there is no template with Arabic parameter
+    """
+    templates = mwparserfromhell.parse(line).filter_templates()
+    for template in templates:
+        name = str(template.name).strip().removeprefix("ar-")
+
+        for param in template.params:
+            if param.showkey:
+                continue
+
+            value = str(param.value).strip()
+            if re.search(r"[\u0600-\u06FF]", value):
+                return f"{name} {value}"
+
+    return None
+
+
 def _parse_entries(section: str, query: str) -> list[Entry]:
     """Split an Arabic section into one Entry per etymology and part of speech.
 
@@ -123,6 +151,8 @@ def _parse_entries(section: str, query: str) -> list[Entry]:
 
         if current is not None and line.startswith("# "):
             text = mwparserfromhell.parse(line[2:]).strip_code().strip()
+            if not text:
+                text = _template_definition(line[2:]) or ""
             if text:
                 current["definitions"].append(text)
 

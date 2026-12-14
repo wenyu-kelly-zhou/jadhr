@@ -3,7 +3,7 @@ import requests
 import responses
 
 from jadhr import Entry, APIError, NoArabicSectionError, WordNotFoundError, RateLimitError, WiktionaryClient
-from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT, _extract_arabic_section, _parse_root, _parse_entries
+from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT, _extract_arabic_section, _parse_root, _template_definition, _parse_entries
 
 
 def test_extract_arabic_section_keeps_only_arabic(wiktionary_kitab):
@@ -52,6 +52,22 @@ def test_parse_root_without_root():
 
 def test_parse_root_without_parameter():
     assert _parse_root("{{ar-rootbox}}") is None
+
+
+def test_template_definition():
+    assert _template_definition("{{plural of|ar|كِتَاب}}") == "plural of كِتَاب"
+    assert _template_definition("{{ar-verbal noun of|كَتَبَ}}") == "verbal noun of كَتَبَ"
+    assert _template_definition("{{lb|ar|obsolete}} {{ar-verbal noun of|كَتَبَ|form=I}}") == "verbal noun of كَتَبَ"
+    assert _template_definition("{{lb|ar|obsolete}}") is None
+
+
+def test_parse_entries_template_only_definitions(wiktionary_ktb):
+    section = _extract_arabic_section(wiktionary_ktb["parse"]["wikitext"], "كتب")
+    entries = _parse_entries(section, "كتب")
+    all_defs = [d for e in entries for d in e.definitions]
+    assert "verbal noun of كَتَبَ" in all_defs
+    assert "plural of كِتَاب" in all_defs
+    assert "alternative spelling of كِتَاب" in all_defs
 
 
 def test_parse_entries_correct(wiktionary_kitab):
