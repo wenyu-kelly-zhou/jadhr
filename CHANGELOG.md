@@ -2,6 +2,11 @@
 
 <!--next-version-placeholder-->
 
+## v0.1.1 (14/12/2026)
+
+- Definitions written only as templates (e.g. "plural of كِتَاب") are no longer empty.
+- Tatoeba sentences are kept only if they contain the whole word.
+
 ## v0.1.0 (12/12/2026)
 
 - First release of `jadhr`!

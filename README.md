@@ -85,11 +85,10 @@ sentences = TatoebaClient().search_sentences("كتاب", max_results=3)
 
 ## Known limitations
 
-- Template-only definitions ("plural of …") are empty.
-- Tatoeba matches text, not words: بيت returned بيتي ("Betty").
 - Sentences are not matched to a specific meaning.
 - Nouns may show the verb's vowels (كَتْب as كَتَبَ).
 - Pages with an unusual layout may be parsed incompletely.
+- Example sentences must contain the word itself; forms with attached pronouns (e.g. كتابها "her book") are skipped.
 
 
 ## Planned

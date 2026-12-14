@@ -1,6 +1,6 @@
 [project]
 name = "jadhr"
-version = "0.1.0"
+version = "0.1.1"
 description = "Build Arabic vocabulary flashcards from Wiktionary and Tatoeba"
 readme = "README.md"
 authors = [{ name = "Wenyu Zhou", email = "wz2798@columbia.edu" }]
