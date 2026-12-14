@@ -17,3 +17,5 @@ from jadhr.normalize import strip_diacritics
 from jadhr.tatoeba import TatoebaClient
 
 from jadhr.wiktionary import WiktionaryClient
+
+from jadhr.builder import CardBuilder

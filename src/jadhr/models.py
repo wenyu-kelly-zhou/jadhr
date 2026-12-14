@@ -7,6 +7,12 @@ the export functions read only :meth:`Card.to_dict`.
 
 from dataclasses import dataclass, field
 
+CARD_FIELDS = [
+    "query", "vocalized", "pos", "definitions", "root",
+    "sentence_ar", "sentence_en", "sentence_url", "tags",
+]
+
+
 @dataclass
 class Entry:
     """One Wiktionary entry: one reading and one part of speech.
