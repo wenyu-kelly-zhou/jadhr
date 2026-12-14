@@ -3,7 +3,7 @@
 [![ci-cd](https://github.com/wenyu-kelly-zhou/jadhr/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/wenyu-kelly-zhou/jadhr/actions/workflows/ci-cd.yml)
 [![Documentation Status](https://readthedocs.org/projects/jadhr/badge/?version=latest)](https://jadhr.readthedocs.io/en/latest/)
 
-jadhr is a Python package that generates vocabulary flashcards for Arabic learners. You give it a list of Arabic words, and it pulls the vocalized spelling, root, meaning, and example sentences from open APIs, then exports the cards as a CSV file that Anki can import.
+jadhr is a Python package that generates vocabulary flashcards for Arabic learners. You give it a list of Arabic words, and it pulls the vocalized spelling, root, meaning, and example sentences from open APIs, then exports the cards as an Anki deck (`.apkg`) with built-in text-to-speech, or as a CSV file.
 
 I'm learning Arabic, and making one good card by hand means going back and forth between a dictionary, a sentence site and Anki. This package automates that process. It also handles two things specific to Arabic: diacritics (tashkeel), which are often missing from search text, and roots, which group related words together.
 
@@ -17,7 +17,8 @@ The name comes from the Arabic word جذر, "root".
 - Finds example sentences with English translations on Tatoeba.
 - Strips diacritics before searching, but keeps hamza and alef forms.
 - Makes one card per entry; filter by part of speech; skips words it cannot find.
-- Exports a CSV file for Anki, with the root as a tag.
+- Exports an Anki deck (`.apkg`) with a ready-made card layout and Anki's built-in TTS.
+- Also exports a CSV file. Both formats tag each card with its root.
 - Returns pandas DataFrames as well.
 
 
@@ -40,11 +41,12 @@ No API key is needed.
 ### Build flashcards from a word list
 
 ```python
-from jadhr import CardBuilder, to_csv
+from jadhr import CardBuilder, to_apkg, to_csv
 
 builder = CardBuilder()
 cards = builder.build(["كتاب", "قلم", "بيت"])
 
+to_apkg(cards, "arabic_cards.apkg")
 to_csv(cards, "arabic_cards.csv")
 print(builder.skipped)   # words that could not be found, with the reason
 ```
@@ -76,22 +78,34 @@ sentences = TatoebaClient().search_sentences("كتاب", max_results=3)
 
 ### Import into Anki
 
-1. In Anki, choose **File → Import** and select the CSV file.
-2. Set the field separator to **comma**.
-3. Map the columns to your fields, e.g. `vocalized` → Front and `definitions` → Back.
-4. Map the `tags` column to **Tags**.
-5. After importing, search `tag:root::ك-ت-ب` in the browser to see all words from the same root.
+Double-click the `.apkg` file, or choose **File → Import** in Anki. The cards come with their own layout: the vocalized word and a play button on the front; part of speech, definitions, root and an example sentence on the back.
+
+<p>
+  <img src="https://raw.githubusercontent.com/wenyu-kelly-zhou/jadhr/main/docs/images/card_front.png" alt="Front of a jadhr card in Anki" width="300">
+  <img src="https://raw.githubusercontent.com/wenyu-kelly-zhou/jadhr/main/docs/images/card_back.png" alt="Back of a jadhr card in Anki" width="300">
+</p>
+
+The play button uses Anki's built-in text-to-speech (Anki 2.1.20 or later) and reads the vocalized word:
+
+- On macOS and iOS, it uses the system's Arabic voice. If there is no sound, download an Arabic voice in the system settings.
+- On Linux, install a TTS add-on first.
+- Pass `tts=False` to leave text-to-speech out, and `deck_name="..."` to name the deck.
+
+Search `tag:root::ك-ت-ب` in Anki's browser to see all words from the same root.
+
+To use the CSV file instead, choose **File → Import**, set the field separator to **comma**, map the columns to your own note type, and map the `tags` column to **Tags**.
 
 
-## Known limitations
+## Limitations and plans
 
-- Sentences are not matched to a specific meaning.
+Current limitations:
+- Example sentences are not matched to a specific meaning or part of speech
+    - e.g. عَيَّنَ "to appoint" may get a sentence about an eye (عين).
 - Pages with an unusual layout may be parsed incompletely.
-- Example sentences must contain the word itself; forms with attached pronouns (e.g. كتابها "her book") are skipped.
+- Example sentences must contain the word itself; forms with attached pronouns are skipped
+    - e.g. كتابها "her book"
 
-
-## Planned
-
+Planned:
 - List other words from the same root (`words_from_root`).
 - Optional cloud TTS / real recordings.
 
