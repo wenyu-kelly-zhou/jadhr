@@ -2,8 +2,7 @@
 
 1. fetches a page's wikitext
 2. keeps only its ``==Arabic==`` section
-3. parses it into :class:`~jadhr.models.Entry` objects (vocalized form, part of speech,
-definitions, root)
+3. parses it into :class:`~jadhr.models.Entry` objects (vocalized form, part of speech, definitions, root)
 4. Wikimedia only asks for a descriptive User-Agent
 """
 

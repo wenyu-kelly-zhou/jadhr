@@ -3,7 +3,7 @@
 [![ci-cd](https://github.com/wenyu-kelly-zhou/jadhr/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/wenyu-kelly-zhou/jadhr/actions/workflows/ci-cd.yml)
 [![Documentation Status](https://readthedocs.org/projects/jadhr/badge/?version=latest)](https://jadhr.readthedocs.io/en/latest/)
 
-jadhr is a Python package that generates vocabulary flashcards for Arabic learners. User gives it a list of Arabic words, and it pulls the vocalized spelling, root, meaning, and example sentences from open APIs, then exports the cards as a CSV file that Anki can import.
+jadhr is a Python package that generates vocabulary flashcards for Arabic learners. You give it a list of Arabic words, and it pulls the vocalized spelling, root, meaning, and example sentences from open APIs, then exports the cards as a CSV file that Anki can import.
 
 I'm learning Arabic, and making one good card by hand means going back and forth between a dictionary, a sentence site and Anki. This package automates that process. It also handles two things specific to Arabic: diacritics (tashkeel), which are often missing from search text, and roots, which group related words together.
 
@@ -32,7 +32,7 @@ pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://
 ## API keys
 No API key is needed.
 - Tatoeba API v1: public, read only
-- Wiktionary (MediaWiki Action API): public. Wikimedia asks every request to send a descriptive User-Agent; jadhr sets one automatically, and users can pass their own with the user_agent argument.
+- Wiktionary (MediaWiki Action API): public. Wikimedia asks every request to send a descriptive `User-Agent`; jadhr sets one automatically, and users can pass their own with the user_agent argument.
 
 
 ## Usage
@@ -111,7 +111,6 @@ $ uv run pytest                 # run the tests
 $ uv run make html -C docs      # build the documentation
 $ uv build                      # build the sdist and wheel into dist/
 ```
-
 
 
 ## Contributing
