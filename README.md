@@ -1,8 +1,7 @@
 # jadhr
 
 [![ci-cd](https://github.com/wenyu-kelly-zhou/jadhr/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/wenyu-kelly-zhou/jadhr/actions/workflows/ci-cd.yml)
-
-<!-- TODO: Read the Docs 徽章（连接 Read the Docs 之后再加） -->
+[![Documentation Status](https://readthedocs.org/projects/jadhr/badge/?version=latest)](https://jadhr.readthedocs.io/en/latest/)
 
 jadhr is a Python package that generates vocabulary flashcards for Arabic learners. User gives it a list of Arabic words, and it pulls the vocalized spelling, root, meaning, and example sentences from open APIs, then exports the cards as a CSV file that Anki can import.
 
@@ -27,7 +26,7 @@ The name comes from the Arabic word جذر, "root".
 jadhr is published on TestPyPI.
 
 ```bash
-# TODO: after TestPyPI
+pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ jadhr
 ```
 
 ## API keys
@@ -101,7 +100,8 @@ sentences = TatoebaClient().search_sentences("كتاب", max_results=3)
 - Turn template-only definitions into readable text (e.g. "plural of كِتَاب").
 
 ## Documentation
-<!-- TODO: Read the Docs 链接（连接之后再填） -->
+
+Full documentation, including the API reference and a worked example, is at <https://jadhr.readthedocs.io/en/latest/>.
 
 ## Development
 
@@ -111,6 +111,7 @@ $ uv run pytest                 # run the tests
 $ uv run make html -C docs      # build the documentation
 $ uv build                      # build the sdist and wheel into dist/
 ```
+
 
 
 ## Contributing
