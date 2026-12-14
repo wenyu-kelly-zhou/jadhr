@@ -283,7 +283,14 @@ class WiktionaryClient:
         RateLimitError, APIError
             If the request fails.
         """
-        raise NotImplementedError
+        wikitext = self.get_wikitext(word)
+        section = _extract_arabic_section(wikitext, word)
+        raw_entries = _parse_entries(section, word)
+        if pos is None:
+            return raw_entries
+        entries = [e for e in raw_entries if e.pos == pos.lower()]
+        return entries
+
 
     def lookup_df(self, word: str, pos: str | None = None) -> pd.DataFrame:
         """Like :meth:`lookup`, but return a DataFrame.
@@ -301,7 +308,20 @@ class WiktionaryClient:
             One row per entry, with columns ``query``, ``vocalized``, ``bare``,
             ``pos``, ``definitions`` and ``root``.
         """
-        raise NotImplementedError
+        entries = self.lookup(word, pos=pos)
+        data = [
+            (
+                e.query,
+                e.vocalized,
+                e.bare,
+                e.pos,
+                "; ".join(e.definitions),
+                " ".join(e.root) if e.root else None
+            )
+            for e in entries
+        ]
+        return pd.DataFrame(data, columns=["query", "vocalized", "bare",
+                                           "pos", "definitions", "root"])
 
     def words_from_root(self, root: tuple[str, ...], limit: int = 50) -> list[str]:
         """List Arabic words built on the same root.

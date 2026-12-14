@@ -2,7 +2,7 @@ import pytest
 import requests
 import responses
 
-from jadhr import APIError, NoArabicSectionError, WordNotFoundError, RateLimitError, WiktionaryClient
+from jadhr import Entry, APIError, NoArabicSectionError, WordNotFoundError, RateLimitError, WiktionaryClient
 from jadhr.wiktionary import API_URL, DEFAULT_USER_AGENT, _extract_arabic_section, _parse_root, _parse_entries
 
 
@@ -188,3 +188,50 @@ def test_get_wikitext_param_correct(wiktionary_kitab):
     WiktionaryClient().get_wikitext("كتاب")
     assert responses.calls[0].request.params["action"] == "parse"
     assert responses.calls[0].request.params["prop"] == "wikitext"
+
+
+@responses.activate
+def test_look_up_work(wiktionary_ktb):
+    responses.add(responses.GET, API_URL, json=wiktionary_ktb, status=200)
+    entries = WiktionaryClient().lookup("كتب")
+    assert [e.pos for e in entries] == ["verb", "noun", "verb", "noun", "noun"]
+
+
+@responses.activate
+def test_look_up_filter_by_pos(wiktionary_ktb):
+    responses.add(responses.GET, API_URL, json=wiktionary_ktb, status=200)
+    entries = WiktionaryClient().lookup("كتب", pos="noun")
+    assert len(entries) == 3
+    assert [e.pos for e in entries] == ["noun", "noun", "noun"]
+
+
+@responses.activate
+def test_lookup_filter_by_pos_ignores_case(wiktionary_ktb):
+    responses.add(responses.GET, API_URL, json=wiktionary_ktb, status=200)
+    entries = WiktionaryClient().lookup("كتب", pos="Noun")
+    assert len(entries) == 3
+    assert [e.pos for e in entries] == ["noun", "noun", "noun"]
+
+
+@responses.activate
+def test_look_up_missing(wiktionary_missing):
+    responses.add(responses.GET, API_URL, json=wiktionary_missing, status=200)
+    with pytest.raises(WordNotFoundError):
+        WiktionaryClient().lookup("كككككت")
+
+
+@responses.activate
+def test_look_up_no_arabic(wiktionary_no_arabic):
+    responses.add(responses.GET, API_URL, json=wiktionary_no_arabic, status=200)
+    with pytest.raises(NoArabicSectionError):
+        WiktionaryClient().lookup("كتاب")
+
+
+@responses.activate
+def test_look_up_df_correct(wiktionary_ktb):
+    responses.add(responses.GET, API_URL, json=wiktionary_ktb, status=200)
+    df = WiktionaryClient().lookup_df("كتب")
+
+    assert df.iloc[0]["root"] == "ك ت ب"
+    assert len(df) == 5
+    assert list(df.columns) == ["query", "vocalized", "bare", "pos", "definitions", "root"]
