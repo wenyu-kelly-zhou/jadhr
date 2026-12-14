@@ -1,6 +1,6 @@
 [project]
 name = "jadhr"
-version = "0.1.2"
+version = "0.2.0"
 description = "Build Arabic vocabulary flashcards from Wiktionary and Tatoeba"
 readme = "README.md"
 authors = [{ name = "Wenyu Zhou", email = "wz2798@columbia.edu" }]
@@ -8,6 +8,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = [
+    "genanki>=0.13.1",
     "mwparserfromhell>=0.7.3",
     "pandas>=3.1.2",
     "requests>=2.34.2",
@@ -42,3 +43,7 @@ explicit = true
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14"]
 build-backend = "uv_build"
+
+[[tool.mypy.overrides]]
+module = ["genanki"]
+ignore_missing_imports = true

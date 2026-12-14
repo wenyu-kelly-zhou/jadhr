@@ -2,6 +2,10 @@
 
 <!--next-version-placeholder-->
 
+## v0.2.0 (14/12/2026)
+
+- Add `to_apkg`: export an Anki deck with a ready-made card layout and Anki's built-in TTS.
+
 ## v0.1.2 (14/12/2026)
 
 - Nouns show their own vowels, read from the headword.
